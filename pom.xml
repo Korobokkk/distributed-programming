@@ -8,10 +8,20 @@
     <artifactId>distributed-programming</artifactId>
     <version>1.0-SNAPSHOT</version>
 
+    <packaging>pom</packaging>
+
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
+        <!--<maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>-->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <modules>
+        <!-- TODO -->
+        <module>game-core</module>
+        <module>lab-01-socket</module>
+        <module>lab-02-soap</module>
+    </modules>
 
 </project>

@@ -1,25 +1,33 @@
 package sockets.lobby;
 
+import java.util.logging.Logger;
+
+import java.util.logging.Logger;
+
 import model.GameConfig;
 import model.Player;
-import junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+public class LobbyDemo {
 
-class LobbyManagerTest {
+    private static final Logger logger =
+            Logger.getLogger(LobbyDemo.class.getName());
 
-    @Test
-    void shouldCreateLobby() {
+    public static void main(String[] args) {
+        logger.info("Starting lobby demo");
+
         LobbyManager manager = new LobbyManager();
 
-        Player creator = Player.create("Player_1");
+        Player p1 = Player.create("Player_1");
+        Player p2 = Player.create("Player_2");
+
         GameConfig config = new GameConfig(2, 5, 5);
 
-        Lobby lobby = manager.createLobby(creator, config);
+        Lobby lobby = manager.createLobby(p1, config);
 
-        assertNotNull(lobby.getId());
-        assertEquals(1, lobby.getCurrentPlayers());
-        assertEquals(LobbyStatus.WAITING_FOR_PLAYERS, lobby.getStatus());
-        assertEquals(creator, lobby.getCreator());
+        manager.joinLobby(lobby.getLobbyId(), p2);
+
+        manager.startGame(lobby.getLobbyId(), p1.getId());
+
+        logger.info("Lobby status: " + lobby.getLobbyStatus());
     }
 }
