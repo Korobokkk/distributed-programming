@@ -4,133 +4,91 @@ import model.GameConfig;
 import model.Player;
 
 import java.util.*;
-import java.util.logging.Logger;
 
-public class Lobby {
+public final class Lobby {
+    private final UUID id;
+    private final UUID creatorId;
+    private final GameConfig config;
+    private final Map<UUID, Player> players = new LinkedHashMap<>();
+    private LobbyStatus status = LobbyStatus.WAITING_FOR_PLAYERS;
 
-    private static final Logger LOGGER =
-            Logger.getLogger(Lobby.class.getName());
-
-    private final UUID Id;
-    private final UUID CreatorId;
-    private final GameConfig Config;
-
-    private final Map<UUID, Player> Players = new LinkedHashMap<>();
-
-    private LobbyStatus Status;
-
-    public Lobby(UUID Id, Player Creator, GameConfig Config) {
-        this.Id = Objects.requireNonNull(Id, "Lobby ID cannot be null");
-        Objects.requireNonNull(Creator, "Creator not be Null");
-        this.CreatorId = Objects.requireNonNull(Creator.getId(), "Creator.Id not be Null");
-        this.Config = Objects.requireNonNull(Config, "Config not be Null");
-        this.Players.put(Creator.getId(), Creator);
-        setLobbyStatus(LobbyStatus.WAITING_FOR_PLAYERS);
-
-        LOGGER.info(() -> "Created "+ toString());
+    public Lobby(UUID id, Player creator, GameConfig config) {
+        this.id = Objects.requireNonNull(id, "Lobby id cannot be null");
+        Objects.requireNonNull(creator, "Creator cannot be null");
+        this.creatorId = creator.getId();
+        this.config = Objects.requireNonNull(config, "Config cannot be null");
+        players.put(creator.getId(), creator);
     }
 
-    public static Lobby create(Player creator, GameConfig config){
+    public static Lobby create(Player creator, GameConfig config) {
         return new Lobby(UUID.randomUUID(), creator, config);
     }
 
-    private void setLobbyStatus(LobbyStatus status){
-        this.Status = Objects.requireNonNull(status, "Status cannot be Null");
+    public UUID getLobbyId() { return id; }
+    public UUID getCreatorId() { return creatorId; }
+    public GameConfig getConfig() { return config; }
+
+    public synchronized LobbyStatus getStatus() { return status; }
+    public synchronized List<Player> getPlayers() {
+        return List.copyOf(players.values());
+    }
+    public synchronized int getPlayerCount() { return players.size(); }
+    public synchronized boolean isFull() {
+        return players.size() >= config.getMaxPlayers();
     }
 
-    public UUID getLobbyId(){
-        return this.Id;
-    }
-
-    public UUID getLobbyCreatorId(){
-        return this.CreatorId;
-    }
-
-    public GameConfig getLobbyGameConfig(){
-        return this.Config;
-    }
-
-    public synchronized LobbyStatus getLobbyStatus(){
-        return this.Status;
-    }
-
-    public synchronized List<Player> getListPlayers(){
-        return List.copyOf(Players.values());
-    }
-
-    public synchronized int getCurrCountPlayers(){
-        return Players.size();
-    }
-
-    public synchronized boolean isFull(){
-        return getCurrCountPlayers()>= Config.getMaxPlayers();
-    }
-
-    synchronized void addPlayer(Player player) {
+    public synchronized void addPlayer(Player player) {
         Objects.requireNonNull(player, "Player cannot be null");
-        if (Status != LobbyStatus.WAITING_FOR_PLAYERS) {
-            throw new IllegalStateException("Lobby is not accepting players");
-        }
-
-        if (Players.containsKey(player.getId())) {
+        ensureWaiting();
+        if (players.containsKey(player.getId())) {
             throw new IllegalArgumentException("Player already joined");
         }
-
         if (isFull()) {
             throw new IllegalStateException("Lobby is full");
         }
-
-        Players.put(player.getId(), player);
-
-        LOGGER.info(() -> "Player " + player.getId()
-                + " joined lobby " + Id
-                + ". Players count: " + Players.size());
+        players.put(player.getId(), player);
     }
 
-    synchronized boolean removePlayer(UUID playerId) {
-        Objects.requireNonNull(playerId, "Player ID cannot be null");
-        if (!Players.containsKey(playerId)) {
+    public synchronized boolean removePlayer(UUID playerId) {
+        Objects.requireNonNull(playerId, "Player id cannot be null");
+        ensureWaiting();
+        if (!players.containsKey(playerId)) {
             throw new IllegalArgumentException("Player is not in lobby");
         }
-
-        if (CreatorId.equals(playerId)) {
-            Status = LobbyStatus.CLOSED;
-            Players.clear();
-            LOGGER.info(() -> "Lobby " + Id + " closed: creator left");
+        if (creatorId.equals(playerId)) {
+            close();
             return true;
         }
-
-        Players.remove(playerId);
-        LOGGER.info(() -> "Player " + playerId
-                + " left lobby " + Id
-                + ". Players count: " + Players.size());
+        players.remove(playerId);
         return false;
     }
 
-    synchronized void start(UUID requesterId) {
-        if (!CreatorId.equals(requesterId)) {
-            throw new IllegalStateException(
-                    "Only lobby creator can start the game"
-            );
+    public synchronized void start(UUID requesterId) {
+        Objects.requireNonNull(requesterId, "Requester id cannot be null");
+        ensureWaiting();
+        if (!creatorId.equals(requesterId)) {
+            throw new IllegalStateException("Only lobby creator can start the game");
         }
-
-        if (Status != LobbyStatus.WAITING_FOR_PLAYERS) {
-            throw new IllegalStateException("Lobby cannot be started");
+        if (players.size() < GameConfig.MIN_PLAYERS) {
+            throw new IllegalStateException("At least two players are required");
         }
+        status = LobbyStatus.IN_PROGRESS;
+    }
 
-        if (!isFull()) {
-            throw new IllegalStateException(
-                    "Not enough players to start the game"
-            );
+    public synchronized void close() {
+        status = LobbyStatus.CLOSED;
+        players.clear();
+    }
+
+    private void ensureWaiting() {
+        if (status != LobbyStatus.WAITING_FOR_PLAYERS) {
+            throw new IllegalStateException("Lobby is not waiting for players");
         }
-
-        Status = LobbyStatus.IN_PROGRESS;
-        LOGGER.info(() -> "Game started in lobby " + Id);
     }
 
     @Override
     public synchronized String toString() {
-        return "Lobby{" + "id=" + Id + ", creatorId=" + CreatorId + ", config=" + Config + ", status=" + Status + ", players=" + Players.values() + '}';
+        return "Lobby{id=" + id + ", creatorId=" + creatorId
+                + ", status=" + status + ", players=" + players.values() + '}';
     }
-
 }

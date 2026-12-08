@@ -28,6 +28,6 @@ public class LobbyDemo {
 
         manager.startGame(lobby.getLobbyId(), p1.getId());
 
-        logger.info("Lobby status: " + lobby.getLobbyStatus());
+        logger.info("Lobby status: " + lobby.getStatus());
     }
 }
