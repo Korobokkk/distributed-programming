@@ -15,15 +15,13 @@
     <modules>
         <module>socket-server</module>
         <module>socket-protocol</module>
+        <module>socket-client</module>
     </modules>
 
-    <dependencies>
+<!--    <dependencies>
         <dependency>
-            <groupId>org.example</groupId>
-            <artifactId>game-core</artifactId>
-            <version>${project.version}</version>
         </dependency>
-    </dependencies>
+    </dependencies>-->
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>

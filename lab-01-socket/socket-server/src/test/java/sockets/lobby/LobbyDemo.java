@@ -4,8 +4,8 @@ import java.util.logging.Logger;
 
 import model.GameConfig;
 import model.Player;
-import src.lobby.Lobby;
-import src.lobby.LobbyManager;
+import lobby.Lobby;
+import lobby.LobbyManager;
 
 public class LobbyDemo {
 
