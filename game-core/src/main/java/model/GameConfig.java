@@ -2,58 +2,54 @@ package model;
 
 import java.util.logging.Logger;
 
-public class GameConfig{
+public class GameConfig {
 
     private static final Logger LOGGER =
             Logger.getLogger(GameConfig.class.getName());
 
-
     public static final int MIN_PLAYERS = 2;
-        public static final int MAX_PLAYERS = 4;
-        public static final int MIN_DIMENSION = 3;
-        public static final int MAX_DIMENSION = 10;
+    public static final int MAX_PLAYERS = 4;
 
-        private int MaxPlayers;
-        private int Rows;
-        private int Columns;
+    public static final int MIN_DIMENSION = 3;
+    public static final int MAX_DIMENSION = 10;
 
-    public GameConfig(int MaxPlayers, int Rows, int Columns) {
-        setMaxPlayers(MaxPlayers);
-        setBounds(Rows, Columns);
+    private final int maxPlayers;
+    private final int rows;
+    private final int columns;
 
-        LOGGER.info(() -> "Created " + this);
-    }
-
-    private void setMaxPlayers(int MaxPlayers){
-        if (MaxPlayers < MIN_PLAYERS || MaxPlayers > MAX_PLAYERS) {
+    public GameConfig(int maxPlayers, int rows, int columns) {
+        if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) {
             throw new IllegalArgumentException(
-                    "Player count must be between " + MAX_PLAYERS + " and " + MAX_PLAYERS
+                    "Player count must be between "
+                            + MIN_PLAYERS + " and " + MAX_PLAYERS
             );
         }
-        this.MaxPlayers = MaxPlayers;
-    }
 
-    private void setBounds(int Rows, int Columns){
-
-        if (Rows < MIN_DIMENSION || Rows > MAX_DIMENSION|| Columns < MIN_DIMENSION || Columns > MAX_DIMENSION){
+        if (rows < MIN_DIMENSION || rows > MAX_DIMENSION
+                || columns < MIN_DIMENSION || columns > MAX_DIMENSION) {
             throw new IllegalArgumentException(
-                    "Board dimensions must between " + MIN_DIMENSION +  " and "+ MAX_DIMENSION
+                    "Board dimensions must be between "
+                            + MIN_DIMENSION + " and " + MAX_DIMENSION
             );
         }
-        this.Rows = Rows;
-        this.Columns= Columns;
+
+        this.maxPlayers = maxPlayers;
+        this.rows = rows;
+        this.columns = columns;
+
+        LOGGER.fine(() -> "Created " + this);
     }
 
-    public int getMaxPlayers(){
-        return this.MaxPlayers;
+    public int getMaxPlayers() {
+        return maxPlayers;
     }
 
-    public int getRows(){
-        return this.Rows;
+    public int getRows() {
+        return rows;
     }
 
-    public int getColumns(){
-        return this.Columns;
+    public int getColumns() {
+        return columns;
     }
 
     @Override
