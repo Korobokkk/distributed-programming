@@ -69,10 +69,22 @@ final class GameServer {
             sessionManager.abortByLobbyId(lobbyId);
             lobbyManager.removeClosedLobby(lobbyId);
             broadcast(lobbyId, "GAME_ABORTED", "A player disconnected");
+            clearLobbyReferences(lobbyId);
         } else {
             try {
+                boolean creator = lobby.getCreatorId().equals(playerId);
                 lobbyManager.leaveLobby(lobbyId, playerId);
-                broadcast(lobbyId, "PLAYER_LEFT", playerId.toString());
+                if (creator) {
+                    broadcast(lobbyId, "LOBBY_CLOSED", "Lobby creator disconnected");
+                    clearLobbyReferences(lobbyId);
+                } else {
+                    broadcast(lobbyId, "PLAYER_LEFT", playerId.toString());
+                    lobbyManager.getLobby(lobbyId).ifPresent(updated -> {
+                        ObjectNode update = message("LOBBY_UPDATED");
+                        update.set("lobby", lobbyJson(updated));
+                        broadcastNode(lobbyId, update);
+                    });
+                }
             } catch (RuntimeException exception) {
                 LOGGER.log(Level.FINE, "Could not remove disconnected player", exception);
             }
@@ -133,10 +145,12 @@ final class GameServer {
         lobbyManager.leaveLobby(lobbyId, player.getId());
 
         client.setLobbyId(null);
+        send(client, "LEFT_LOBBY", "You left the lobby");
 
         if (creator) {
             sessionManager.abortByLobbyId(lobbyId);
             broadcast(lobbyId, "LOBBY_CLOSED", "Lobby creator left");
+            clearLobbyReferences(lobbyId);
         } else {
             broadcast(lobbyId, "PLAYER_LEFT", player.getId().toString());
 
@@ -163,7 +177,15 @@ final class GameServer {
         UUID lobbyId = requireLobby(client);
         GameSession session = sessionManager.getByLobbyId(lobbyId).orElseThrow(
                 () -> new IllegalStateException("Game session not found"));
-        boolean horizontal = request.path("horizontal").asBoolean();
+
+        if (!request.has("horizontal")
+                || !request.get("horizontal").isBoolean()) {
+            throw new IllegalArgumentException(
+                    "Missing or invalid field: horizontal"
+            );
+        }
+        boolean horizontal = request.get("horizontal").asBoolean();
+
         int row = requiredInt(request, "row");
         int column = requiredInt(request, "column");
         int claimed = session.makeMove(player.getId(), horizontal, row, column);
@@ -175,6 +197,7 @@ final class GameServer {
             broadcast(lobbyId, "GAME_FINISHED", "All cells have been claimed");
             sessionManager.removeFinished(lobbyId);
             lobbyManager.removeClosedLobby(lobbyId);
+            clearLobbyReferences(lobbyId);
         }
     }
 
@@ -314,6 +337,14 @@ final class GameServer {
                 } catch (IOException exception) {
                     LOGGER.log(Level.FINE, "Could not send update to client", exception);
                 }
+            }
+        }
+    }
+
+    private void clearLobbyReferences(UUID lobbyId) {
+        for (ClientConnection connection : clients.values()) {
+            if (lobbyId.equals(connection.getLobbyId())) {
+                connection.setLobbyId(null);
             }
         }
     }
