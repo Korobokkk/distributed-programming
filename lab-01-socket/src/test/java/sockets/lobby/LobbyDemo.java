@@ -2,10 +2,10 @@ package sockets.lobby;
 
 import java.util.logging.Logger;
 
-import java.util.logging.Logger;
-
 import model.GameConfig;
 import model.Player;
+import src.lobby.Lobby;
+import src.lobby.LobbyManager;
 
 public class LobbyDemo {
 

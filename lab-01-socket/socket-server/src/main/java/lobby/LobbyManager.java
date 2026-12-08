@@ -1,4 +1,4 @@
-package sockets.lobby;
+package lobby;
 
 import model.GameConfig;
 import model.Player;

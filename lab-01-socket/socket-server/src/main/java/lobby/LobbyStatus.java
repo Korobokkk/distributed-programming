@@ -1,4 +1,4 @@
-package sockets.lobby;
+package lobby;
 
 public enum LobbyStatus {
     WAITING_FOR_PLAYERS,
