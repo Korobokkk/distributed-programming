@@ -1,0 +1,11 @@
+package protocol;
+
+/** All message types currently supported by the socket-server. */
+public enum MessageType {
+    REGISTER, REGISTERED,
+    CREATE_LOBBY, LOBBY_CREATED, JOIN_LOBBY, LEAVE_LOBBY,
+    LIST_LOBBIES, LOBBIES, LOBBY_UPDATED, LOBBY_CLOSED,
+    PLAYER_LEFT, LEFT_LOBBY, START_GAME, GAME_STARTED, MAKE_MOVE, GAME_UPDATED,
+    GAME_FINISHED, GAME_ABORTED, PING, PONG, QUIT, BYE, ERROR,
+    CONNECTED
+}
